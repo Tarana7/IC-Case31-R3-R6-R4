@@ -1,0 +1,798 @@
+---
+title: "Case 31: Summary of Data Analysis"
+subtitle: "Research Questions R3, R6, R4a, R4b, and R4c"
+author: "Timothy Arana"
+date: today
+
+format:
+  html:
+    theme: cosmo
+    toc: true
+    toc-depth: 3
+    number-sections: true
+    embed-resources: true
+
+execute:
+  echo: true
+  warning: false
+  message: false
+---
+
+# Introduction
+
+## Purpose of the Analysis
+
+This report examines members' perceptions of Employees Federal Credit Union using the Case 31 survey dataset.
+
+The analysis addresses five research-question components: R3, R6, R4a, R4b, and R4c.
+
+Descriptive statistics are presented first to identify meaningful patterns in members' responses. Inferential statistical tests are then used to evaluate whether those patterns are statistically significant.
+
+## Dataset
+
+The analysis uses the cleaned Case 31 SPSS dataset, containing 128 observations and 53 variables.
+
+```{r}
+library(haven)
+
+case31 <- read_sav("data/Case 31 Data_efcu_4.sav")
+
+dim(case31)
+```
+
+# R3: Attitudes Toward Employee Proficiencies
+
+## Research Question
+
+What are the members' attitudes and beliefs about the proficiencies of credit union employees?
+
+## Descriptive Statistics
+
+R3 examines questionnaire items Q3 through Q6, which measure members' perceptions of employee proficiency.
+
+Responses use a five-point scale ranging from 1 (Strongly Disagree) to 5 (Strongly Agree).
+
+A score of 3 represents the neutral midpoint.
+
+```{r}
+# Calculate descriptive statistics for Q3-Q6
+employee_items <- case31[, c("q3", "q4", "q5", "q6")]
+
+employee_summary <- data.frame(
+  Question = names(employee_items),
+  Mean = sapply(employee_items, function(x) mean(as.numeric(x), na.rm = TRUE)),
+  SD = sapply(employee_items, function(x) sd(as.numeric(x), na.rm = TRUE))
+)
+
+knitr::kable(
+  employee_summary,
+  digits = 2,
+  caption = "Descriptive Statistics for Employee Proficiency"
+)
+```
+
+## Employee Proficiency Composite
+
+The dataset includes an existing composite variable, `Att_employee`, representing overall attitudes toward employee proficiency.
+
+```{r}
+# Examine employee proficiency composite
+summary(case31$Att_employee)
+
+# Calculate composite mean and standard deviation
+mean(case31$Att_employee, na.rm = TRUE)
+sd(case31$Att_employee, na.rm = TRUE)
+```
+
+The average employee proficiency rating is approximately **4.21 out of 5**, indicating generally favorable perceptions of credit union employees.
+
+## One-Sample t-Test
+
+A one-sample t-test evaluates whether the average employee proficiency rating differs significantly from the neutral midpoint of 3.
+
+```{r}
+# Test employee proficiency against neutral midpoint
+employee_test <- t.test(
+  case31$Att_employee,
+  mu = 3
+)
+
+employee_test
+```
+
+## Interpretation
+
+Members generally expressed favorable attitudes toward the proficiency of credit union employees.
+
+Across the four employee proficiency questions, average ratings ranged from 4.08 to 4.35 on a five-point scale. The overall employee proficiency composite had a mean of 4.21, indicating that members generally agreed with positive statements about employee capabilities.
+
+This favorable evaluation was significantly above the neutral midpoint of 3 (t(127) = 22.95, p < .001).
+
+The results suggest that employee proficiency is a perceived strength of Employees Federal Credit Union. Members generally view employees positively, which may contribute to confidence in the credit union's services.
+
+# R6: Attitudes Toward Operational Effectiveness
+
+## Research Question
+
+What are the members' attitudes and beliefs about how effectively the credit union is operated?
+
+## Descriptive Statistics
+
+R6 examines members' evaluations of financial statements, confidentiality, loan processing, financial services, and overall management.
+
+The analysis uses Q9–Q12, Q31–Q34, and Q37.
+
+### Financial Statements and Confidentiality
+
+```{r}
+# Statement frequency
+table(case31$q9_r)
+
+# Statement accuracy
+table(case31$q10_r)
+
+# Statements easy to understand
+table(case31$q11)
+
+# Account confidentiality
+table(case31$q12)
+```
+
+Most members considered the frequency of financial statements appropriate, with 99 respondents (77.3%) selecting "About right."
+
+Statement accuracy was also evaluated favorably. A total of 122 respondents (95.3%) rated their statements Excellent or Good.
+
+Additionally, 125 respondents (97.7%) indicated that their statements were easy to understand.
+
+For account confidentiality, 74 respondents selected Yes, 32 selected No, and 22 selected the third response category, which represents no answer.
+
+### Operational Effectiveness Ratings
+
+```{r}
+# Descriptive statistics for Q31-Q34
+operations_items <- case31[, c("q31", "q32", "q33", "q34")]
+
+operations_summary <- data.frame(
+  Question = names(operations_items),
+  Mean = sapply(operations_items, function(x) mean(as.numeric(x), na.rm = TRUE)),
+  SD = sapply(operations_items, function(x) sd(as.numeric(x), na.rm = TRUE))
+)
+
+knitr::kable(
+  operations_summary,
+  digits = 2,
+  caption = "Operational Effectiveness Ratings"
+)
+```
+
+Questions Q31–Q34 use a five-point agreement scale, where higher scores indicate more favorable evaluations.
+
+These questions measure financial confidentiality, loan processing, whether services meet member needs, and loan application simplicity.
+
+### Overall Management Evaluation
+
+```{r}
+# Overall management rating
+table(case31$Q37_r, useNA = "ifany")
+
+# Descriptive statistics
+mean(case31$Q37_r, na.rm = TRUE)
+sd(case31$Q37_r, na.rm = TRUE)
+```
+
+The overall management ratings were generally favorable.
+
+Among the 121 valid responses, 102 members (84.3%) rated management Excellent or Good.
+
+Only three respondents provided Poor or Very Poor ratings.
+
+## Preliminary Interpretation
+
+The descriptive results suggest that members generally view the credit union's operations positively.
+
+Financial statement accuracy and clarity received particularly favorable evaluations.
+
+However, responses regarding account confidentiality were more mixed, suggesting an area that may deserve additional attention.
+
+The next step is to conduct inferential statistical tests to evaluate these patterns.
+
+## Chi-Square Goodness-of-Fit Tests
+
+Chi-square goodness-of-fit tests were conducted to examine whether members' responses differed from equal expected proportions across the available response categories.
+
+For Q12, the third category represents no answer and was excluded from the analysis.
+
+```{r}
+# Q9: Statement frequency
+q9_test <- chisq.test(table(case31$q9_r))
+q9_test
+
+# Q10: Statement accuracy
+q10_test <- chisq.test(table(case31$q10_r))
+q10_test
+
+# Q11: Statement clarity
+q11_test <- chisq.test(table(case31$q11))
+q11_test
+
+# Q12: Account confidentiality
+q12_valid <- case31$q12[case31$q12 %in% c(1, 2)]
+
+q12_test <- chisq.test(table(q12_valid))
+q12_test
+```
+
+### Summary of Chi-Square Results
+
+| Measure | Chi-Square | df | p-value |
+|---|---:|---:|---|
+| Statement Frequency (Q9) | 38.28 | 1 | < .001 |
+| Statement Accuracy (Q10) | 108.25 | 3 | < .001 |
+| Statement Clarity (Q11) | 116.28 | 1 | < .001 |
+| Account Confidentiality (Q12) | 16.64 | 1 | < .001 |
+
+### Interpretation
+
+Members generally expressed favorable opinions about the credit union's financial statements.
+
+Most respondents (77.3%) considered the frequency of statements appropriate, while 95.3% rated statement accuracy as Excellent or Good. Nearly all respondents (97.7%) indicated that their statements were easy to understand.
+
+These response patterns differed significantly from equal expected proportions across the categories tested (all p < .001).
+
+However, account confidentiality received more mixed responses. Among the 106 respondents who provided a Yes or No answer, 69.8% believed their information was kept confidential, while 30.2% did not.
+
+Although the distribution of confidentiality responses was statistically significant (χ²(1) = 16.64, p < .001), the relatively large percentage of negative responses suggests an area for improvement.
+
+Overall, the findings indicate that financial statement accuracy and clarity are strengths of the credit union, while account confidentiality may require additional attention.
+
+**Limitation:** These goodness-of-fit tests use equal expected proportions as the reference distribution. Statistical significance indicates unequal response frequencies, not necessarily favorable service quality.
+
+## One-Sample t-Tests for Operational Effectiveness
+
+One-sample t-tests were conducted to determine whether members' average evaluations of operational effectiveness differed significantly from the neutral midpoint of 3.
+
+For Q31–Q34, a score of 3 represents "Uncertain." For the reverse-coded Q37, a score of 3 represents "Average."
+
+### R Code and Output
+
+```{r}
+# One-sample t-tests for Q31-Q34
+operations_tests <- lapply(
+  case31[c("q31", "q32", "q33", "q34")],
+  function(x) t.test(as.numeric(x), mu = 3)
+)
+
+operations_tests
+
+# Overall management evaluation
+q37_test <- t.test(
+  case31$Q37_r,
+  mu = 3
+)
+
+q37_test
+```
+
+### Summary of t-Test Results
+
+| Measure | Mean | t-value | df | p-value |
+|---|---:|---:|---:|---|
+| Financial Confidentiality (Q31) | 3.95 | 15.74 | 127 | < .001 |
+| Loan Processing Promptness (Q32) | 3.72 | 10.25 | 127 | < .001 |
+| Services Meet Member Needs (Q33) | 3.59 | 9.87 | 127 | < .001 |
+| Loan Application Simplicity (Q34) | 3.46 | 6.66 | 127 | < .001 |
+| Overall Management (Q37r) | 4.07 | 16.13 | 120 | < .001 |
+
+### Interpretation
+
+Members generally expressed positive attitudes toward the credit union's operational effectiveness.
+
+Among the four operational-effectiveness statements, financial confidentiality received the highest average rating (M = 3.95), followed by loan processing promptness (M = 3.72) and the ability of financial services to meet members' needs (M = 3.59).
+
+Loan application simplicity received the lowest average rating (M = 3.46), suggesting an opportunity to improve the application process.
+
+All four ratings were significantly above the neutral midpoint of 3 (all p < .001).
+
+Members also evaluated overall management favorably, with an average rating of 4.07. This evaluation was significantly above the midpoint (t(120) = 16.13, p < .001).
+
+**Key Finding:** Members generally view the credit union's operations positively, particularly the confidentiality practices of its personnel. However, simplifying loan applications and addressing concerns about account confidentiality may improve the member experience.
+
+**Limitation:** These analyses treat five-point ordinal ratings as approximately interval-scaled, consistent with the assignment's recommended statistical approach.
+
+# R4a: Employee Proficiency Differences by Residence
+
+## Research Question
+
+Are there perceived differences in employee proficiency between members who live near the credit union's headquarters and members who live elsewhere?
+
+## Descriptive Statistics
+
+R4a compares employee proficiency ratings between two residence groups.
+
+The independent variable is Q38, where 1 represents members living in the headquarters area and 2 represents members living elsewhere.
+
+The dependent variable is `Att_employee`, the composite measure of employee proficiency.
+
+```{r}
+# Examine residence groups
+table(case31$q38)
+
+# Descriptive statistics by residence
+aggregate(
+  Att_employee ~ q38,
+  data = case31,
+  FUN = function(x) c(
+    n = length(x),
+    mean = mean(x),
+    sd = sd(x)
+  )
+)
+```
+
+### Summary of Group Differences
+
+| Residence Group | n | Mean | SD |
+|---|---:|---:|---:|
+| Headquarters Area | 57 | 4.28 | 0.57 |
+| Outside Headquarters Area | 71 | 4.14 | 0.61 |
+
+Members living near headquarters reported slightly higher employee proficiency ratings than those living elsewhere.
+
+However, both groups expressed generally favorable perceptions.
+
+## Independent-Samples t-Test
+
+Welch's independent-samples t-test was conducted to determine whether the difference between the two residence groups was statistically significant.
+
+```{r}
+# Independent-samples t-test
+r4a_test <- t.test(
+  Att_employee ~ q38,
+  data = case31
+)
+
+r4a_test
+```
+
+## Interpretation
+
+Members living in the headquarters area rated employee proficiency slightly higher (M = 4.28) than members living elsewhere (M = 4.14).
+
+However, this difference was not statistically significant (t(122.49) = 1.30, p = .196).
+
+The 95% confidence interval for the mean difference ranged from -0.071 to 0.344, which includes zero.
+
+**Key Finding:** There is insufficient evidence that members' perceptions of employee proficiency differ based on whether they live near the credit union's headquarters.
+
+From a managerial perspective, employee proficiency appears to be viewed positively across both residence groups.
+
+**Limitation:** A nonsignificant result does not establish that the two groups have identical perceptions.
+
+# R4b: Service Awareness Differences by Residence
+
+## Research Question
+
+Are there differences in awareness of credit union services between members living near headquarters and members living elsewhere?
+
+## Variables and Measurement
+
+R4b examines the relationship between member residence (Q38) and awareness of 14 credit union services (Q13r–Q26r).
+
+Residence is coded as:
+
+- 1 = Headquarters area
+- 2 = Outside headquarters area
+
+The service-awareness variables use three categories:
+
+- 1 = Unaware of service
+- 2 = Aware but have not used
+- 3 = Aware and have used
+
+Higher scores indicate greater awareness and usage.
+
+## Cross-Tabulation and Chi-Square Tests
+
+Chi-square tests of independence were conducted to examine whether service-awareness distributions differed by residence.
+
+```{r}
+# Identify the 14 service-awareness variables
+awareness_vars <- paste0("q", 13:26, "_r")
+
+# Perform cross-tabulations and chi-square tests
+r4b_results <- lapply(awareness_vars, function(v) {
+
+  tab <- table(case31$q38, case31[[v]])
+
+  test <- suppressWarnings(chisq.test(tab))
+
+  list(
+    variable = v,
+    frequencies = tab,
+    row_percentages = round(prop.table(tab, 1) * 100, 1),
+    chi_square = unname(test$statistic),
+    df = unname(test$parameter),
+    p_value = test$p.value,
+    minimum_expected = min(test$expected)
+  )
+})
+```
+
+## Handling Small Expected Frequencies
+
+Six service-awareness variables had expected cell frequencies below five.
+
+For these variables, simulated chi-square p-values were calculated using 10,000 Monte Carlo replicates.
+
+```{r}
+# Recalculate p-values for tables with small expected counts
+set.seed(6500)
+
+small_expected_vars <- c(
+  "q15_r", "q18_r", "q19_r",
+  "q22_r", "q24_r", "q25_r"
+)
+
+r4b_simulated <- lapply(small_expected_vars, function(v) {
+
+  tab <- table(case31$q38, case31[[v]])
+
+  test <- chisq.test(
+    tab,
+    simulate.p.value = TRUE,
+    B = 10000
+  )
+
+  data.frame(
+    Variable = v,
+    Chi_Square = round(unname(test$statistic), 3),
+    Simulated_P = round(test$p.value, 4)
+  )
+})
+
+knitr::kable(
+  do.call(rbind, r4b_simulated),
+  caption = "Simulated Chi-Square Results"
+)
+```
+
+## Summary of Results
+
+| Service | Chi-Square | p-value | Method |
+|---|---:|---:|---|
+| Q13 | 1.272 | .5295 | Standard |
+| Q14 | 0.813 | .6660 | Standard |
+| Q15 | 0.422 | .8588 | Simulated |
+| Q16 | 0.327 | .8493 | Standard |
+| Q17 | 3.789 | .1504 | Standard |
+| Q18 | 2.659 | .3146 | Simulated |
+| Q19 | 0.155 | .9384 | Simulated |
+| Q20 | 2.629 | .2686 | Standard |
+| Q21 | 0.673 | .7142 | Standard |
+| Q22 | 1.049 | .6180 | Simulated |
+| Q23 | 1.378 | .5022 | Standard |
+| Q24 | 0.039 | 1.0000 | Simulated |
+| Q25 | 3.318 | .2205 | Simulated |
+| Q26 | 0.103 | .7479 | Standard |
+
+## Example Cross-Tabulation: Q13
+
+The following table compares awareness of the service measured by Q13 across residence groups.
+
+```{r}
+# Cross-tabulation for Q13
+q13_table <- table(
+  Residence = case31$q38,
+  Awareness = case31$q13_r
+)
+
+knitr::kable(
+  q13_table,
+  caption = "Q13 Service Awareness by Residence"
+)
+
+# Row percentages
+round(prop.table(q13_table, 1) * 100, 1)
+```
+
+### Q13 Awareness by Residence
+
+| Awareness Level | Headquarters Area | Elsewhere |
+|---|---:|---:|
+| Unaware | 59.6% | 69.0% |
+| Aware but not used | 28.1% | 22.5% |
+| Aware and used | 12.3% | 8.5% |
+
+## Interpretation
+
+The results indicate that service-awareness patterns were generally similar between members living near headquarters and those living elsewhere.
+
+For Q13, 59.6% of members in the headquarters area were unaware of the service, compared with 69.0% of members living elsewhere. Although awareness appeared somewhat higher among headquarters-area members, the difference was not statistically significant (χ²(2) = 1.27, p = .529).
+
+Across all 14 services, none of the chi-square tests indicated a statistically significant association between residence and service awareness.
+
+Six analyses required simulated p-values because of small expected cell frequencies. These tests also produced nonsignificant results.
+
+**Key Finding:** There is insufficient evidence that residence is associated with awareness of the credit union services examined.
+
+From a managerial perspective, service-awareness improvement efforts may be relevant to members in both residence groups rather than only one geographic segment.
+
+**Limitations:** Nonsignificant results do not establish that the groups have identical awareness levels. Additionally, 14 statistical tests were conducted, and some categories contained relatively few observations. Simulated p-values were used where the standard chi-square approximation was less reliable.
+
+# R4c: Operational Effectiveness Differences by Residence
+
+## Research Question
+
+Are there perceived differences in operational effectiveness between members living in the credit union's headquarters area and members living elsewhere?
+
+## Descriptive Statistics
+
+R4c compares members' evaluations of operational effectiveness across two residence groups.
+
+The analysis examines statement frequency (Q9r), statement accuracy (Q10r), statement clarity (Q11), account confidentiality (Q12), operational effectiveness (Q31–Q34), and overall management (Q37r).
+
+Residence is coded as:
+
+- 1 = Headquarters area
+- 2 = Outside headquarters area
+
+### Operational Effectiveness Ratings by Residence
+
+```{r}
+# Variables for independent-samples t-tests
+r4c_numeric <- c(
+  "q9_r", "q10_r",
+  "q31", "q32", "q33", "q34",
+  "Q37_r"
+)
+
+# Calculate descriptive statistics by residence
+r4c_descriptive <- do.call(rbind, lapply(r4c_numeric, function(v) {
+
+  data.frame(
+    Variable = v,
+    Headquarters_Mean = mean(
+      as.numeric(case31[[v]][case31$q38 == 1]),
+      na.rm = TRUE
+    ),
+    Elsewhere_Mean = mean(
+      as.numeric(case31[[v]][case31$q38 == 2]),
+      na.rm = TRUE
+    )
+  )
+}))
+
+knitr::kable(
+  r4c_descriptive,
+  digits = 2,
+  caption = "Operational Effectiveness by Residence"
+)
+```
+
+The descriptive results show generally similar evaluations across the two residence groups.
+
+The largest observed difference concerns loan application simplicity (Q34). Members living outside the headquarters area reported higher average ratings (M = 3.61) than members living near headquarters (M = 3.28).
+
+## Independent-Samples t-Tests
+
+Welch's independent-samples t-tests were conducted to determine whether operational-effectiveness ratings differed between the two residence groups.
+
+```{r}
+# Run independent-samples t-tests
+r4c_tests <- lapply(r4c_numeric, function(v) {
+
+  t.test(
+    as.numeric(case31[[v]]) ~ case31$q38
+  )
+
+})
+
+names(r4c_tests) <- r4c_numeric
+
+# Summarize t-test results
+r4c_test_summary <- do.call(rbind, lapply(r4c_numeric, function(v) {
+
+  test <- r4c_tests[[v]]
+
+  data.frame(
+    Variable = v,
+    t_value = unname(test$statistic),
+    df = unname(test$parameter),
+    p_value = test$p.value
+  )
+}))
+
+knitr::kable(
+  r4c_test_summary,
+  digits = 3,
+  caption = "Independent-Samples t-Test Results"
+)
+```
+
+### Interpretation of t-Test Results
+
+Most operational-effectiveness ratings did not differ significantly between the two residence groups.
+
+However, loan application simplicity (Q34) showed a statistically significant difference before adjustment for multiple comparisons.
+
+Members outside the headquarters area rated loan application simplicity more favorably than members near headquarters (M = 3.61 vs. M = 3.28; t(94.24) = -2.28, p = .025).
+
+Because seven comparisons were conducted, a Bonferroni adjustment produces a significance threshold of approximately .007.
+
+The Q34 result does not meet this adjusted threshold.
+
+Therefore, the difference in loan application simplicity should be interpreted as a potential area for further investigation rather than a confirmed residence-based difference.
+
+## Chi-Square Tests of Independence
+
+Two categorical variables were also examined:
+
+- Q11: Whether financial statements are easy to understand.
+- Q12: Whether account information is kept confidential.
+
+### Statement Clarity (Q11)
+
+```{r}
+# Cross-tabulation of statement clarity by residence
+q11_table <- table(
+  Residence = case31$q38,
+  Statement_Clarity = case31$q11
+)
+
+knitr::kable(
+  q11_table,
+  caption = "Statement Clarity by Residence"
+)
+
+# Row percentages
+round(prop.table(q11_table, 1) * 100, 1)
+
+# Fisher's exact test
+q11_fisher <- fisher.test(q11_table)
+
+q11_fisher
+```
+
+### Interpretation of Q11
+
+Nearly all members in both residence groups indicated that their financial statements were easy to understand.
+
+Among headquarters-area members, 96.5% answered Yes, compared with 98.6% of members living elsewhere.
+
+Fisher's exact test found no statistically significant association between residence and statement clarity (p = .585).
+
+Fisher's exact test was used because the expected frequencies for the No category were too small for a reliable chi-square approximation.
+
+### Account Confidentiality (Q12)
+
+```{r}
+# Exclude category 3 (No answer)
+q12_data <- subset(case31, q12 %in% c(1, 2))
+
+# Cross-tabulation
+q12_table <- table(
+  Residence = q12_data$q38,
+  Confidentiality = q12_data$q12
+)
+
+knitr::kable(
+  q12_table,
+  caption = "Account Confidentiality by Residence"
+)
+
+# Row percentages
+round(prop.table(q12_table, 1) * 100, 1)
+
+# Chi-square independence test
+q12_independence <- chisq.test(q12_table)
+
+q12_independence
+```
+
+### Interpretation of Q12
+
+Among respondents who provided a Yes or No answer, 63.3% of headquarters-area members believed their account information was kept confidential, compared with 75.4% of members living elsewhere.
+
+Although the percentage was higher among members outside the headquarters area, the association was not statistically significant (χ²(1) = 1.32, p = .251).
+
+These results suggest that perceptions of account confidentiality do not show a statistically detectable difference between the two residence groups.
+
+## Overall Interpretation of R4c
+
+The findings indicate that members living near headquarters and those living elsewhere generally have similar perceptions of the credit union's operational effectiveness.
+
+Most operational-effectiveness ratings showed relatively small differences between the groups.
+
+Loan application simplicity was the only measure with a statistically significant difference before adjustment for multiple comparisons. However, this result did not remain significant after applying a Bonferroni correction.
+
+Statement clarity and account confidentiality also showed no statistically significant associations with residence.
+
+**Key Finding:** There is insufficient evidence of consistent residence-based differences in perceptions of operational effectiveness.
+
+From a managerial perspective, improvements to loan application simplicity and account confidentiality may benefit members across both geographic groups.
+
+**Limitations:** Multiple statistical comparisons increase the possibility of false-positive findings. Additionally, the t-tests treat ordinal ratings as approximately interval-scaled, consistent with the assignment's recommended approach. Nonsignificant results do not establish that the residence groups have identical perceptions.
+
+# Conclusion
+
+## Summary of Key Findings
+
+This analysis examined members' perceptions of Employees Federal Credit Union, focusing on employee proficiency, operational effectiveness, service awareness, and differences based on residence.
+
+The results provide several important insights:
+
+- **Employee Proficiency (R3):** Members expressed favorable attitudes toward credit union employees, with an overall mean of 4.21 out of 5. This rating was significantly above the neutral midpoint.
+
+- **Operational Effectiveness (R6):** Members generally evaluated the credit union's operations positively. Financial statement clarity and accuracy were particularly strong, while loan application simplicity received comparatively lower ratings.
+
+- **Employee Proficiency by Residence (R4a):** Members living near headquarters reported slightly higher employee proficiency ratings (4.28) than members living elsewhere (4.14). However, the difference was not statistically significant.
+
+- **Service Awareness by Residence (R4b):** None of the 14 service-awareness measures showed a statistically significant association with residence. Awareness patterns were generally similar across both geographic groups.
+
+- **Operational Effectiveness by Residence (R4c):** Most operational-effectiveness measures did not differ significantly by residence. Loan application simplicity showed a difference before adjustment for multiple comparisons, but this result did not remain significant after adjustment.
+
+Overall, the findings suggest that members generally view the credit union favorably, regardless of where they live.
+
+## Managerial Implications
+
+The results suggest several opportunities for Employees Federal Credit Union.
+
+**Maintain Employee Service Quality:** Employee proficiency received consistently positive evaluations. Maintaining employee training and service standards may help preserve these favorable perceptions.
+
+**Improve Loan Application Simplicity:** Loan application simplicity received the lowest average rating among the operational-effectiveness statements. Reviewing application instructions and procedures may improve the member experience.
+
+**Address Confidentiality Concerns:** Although most members expressed confidence in the credit union's confidentiality practices, approximately 30% of respondents who answered Q12 indicated concerns about account confidentiality.
+
+**Improve Service Awareness:** Several services had substantial proportions of members who were unaware of their availability. Educational communications and clearer service information may help improve awareness.
+
+**Use Broad Communication Strategies:** Because residence was not consistently associated with employee proficiency, service awareness, or operational effectiveness, improvements may benefit members across both geographic groups.
+
+## Limitations
+
+Several limitations should be considered when interpreting the results.
+
+- The analysis is based on 128 survey respondents.
+- Some questions contained missing responses or categories representing no answer.
+- Several statistical tests treated ordinal response scales as approximately interval-scaled.
+- Multiple statistical comparisons increase the possibility of false-positive findings.
+- Nonsignificant results do not prove that the residence groups have identical perceptions.
+- The findings describe associations and perceptions rather than causal relationships.
+
+Future research could examine additional demographic characteristics and investigate why some members report concerns about confidentiality or loan application complexity.
+
+## Final Conclusion
+
+Employees Federal Credit Union received generally favorable evaluations from its members, particularly regarding employee proficiency, financial statement clarity, and overall management.
+
+The findings also identify opportunities to improve loan application simplicity, address confidentiality concerns, and increase awareness of available services.
+
+Most importantly, the results suggest that these improvements should be considered across the broader membership rather than focusing exclusively on members living near headquarters.
+
+# References
+
+Case 31: Employees Federal Credit Union. (n.d.). *Case narrative, questionnaire, and cleaned SPSS dataset*. IBM 6500 course materials, California State Polytechnic University, Pomona.
+
+Jung, J. M. (2026). *IC-Case 31: Summary of data analysis for R3, R6, and R4*. IBM 6500 course assignment instructions, California State Polytechnic University, Pomona.
+
+# Appendix
+
+## Project Links
+
+- [GitHub Repository](https://github.com/tarana7/IC-Case31-R3-R6-R4)
+- [GitHub Pages Website](https://tarana7.github.io/IC-Case31-R3-R6-R4/)
+
+## Assignment Information
+
+**Assignment:** IC-Case 31: Summary of Data Analysis for R3, R6, and R4
+
+**Course:** IBM 6500, Cal Poly Pomona
+
+**Author:** Timothy Arana
+
+**Dataset:** Case 31 Employees Federal Credit Union
+
+**Sample Size:** 128 respondents
+
+**Software:** R, RStudio, Quarto
+
+**Statistical Methods:** Descriptive statistics, one-sample t-tests, independent-samples t-tests, chi-square goodness-of-fit tests, chi-square independence tests, and Fisher's exact test.
